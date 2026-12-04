@@ -1,0 +1,127 @@
+CITY MAP (text export of the DeliveryCity layout)
+Scene: DeliveryDemo  |  unsaved changes: YES (this map shows the open scene, not the saved file)
+Seed: 2026  |  Size: 47 x 47 tiles  |  Tile width: 1 units
+Coordinates are (x, z) tile indices from 0 to Size-1. x runs east, z runs north.
+The map is printed with north at the top. Each row is one z value. Each column is one x value.
+
+LEGEND (one character per tile; if several things share a tile, the one listed first wins)
+  D      depot (delivery spot 0)
+  1-9    delivery stop 1 to 9
+  a      delivery stop 10 (a = 10, b = 11, ...)
+  S      signal crossing (avenue crossing with traffic lights)
+  A      avenue (two-lane road)
+  R      local street (one tile wide)
+  P      traffic post
+  l      street lamp
+  T      tree
+  H      house lot (2 x 2 tiles; all four tiles are marked H)
+  .      sidewalk
+  (space) empty ground
+
+MAP
+                1111111111222222222233333333334444444
+      01234567890123456789012345678901234567890123456   <- x
+  46  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  45  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  44  AAl.l...l.lR..PAAP..l...l....PAAP...l...lRl.lAA
+  43  AA.TTTTTT .R.T.AA.TTTTHHTTT T.AA.HHHHHH .R.T.AA
+  42  AA..l...l..R...AA.....HHTHHHH.AA.HHHHHHT.R.T.AA
+  41  AARRRRRRRRRRRRRAARRRR.HHTHHHH.AA.THHHHHH.R.T.AA
+  40  AAl.l...l.lR1.lAAl....HHHHHHTlAAlTHHHHHHlRlTlAA
+  39  AA.TTTTTTT.R.T.AA.HHHHHHHHHHT.AA.HHHHHHT.R.T.AA
+  38  AA.HHHHHHT.R.T.AA.HHHHHHT..5T.AA.HHHHHHT.R.T.AA
+  37  AA.HHHHHHT.R.T.AA.....HHT.R.T.AA....l....R.T.AA
+  36  AAlHHHHHH lRlTlAARRRR.HHTlRlTlAARRRRRRR.lRl lAA
+  35  AA.HHHHHHT.R. .AA...... T.R. .AA....R....R. .AA
+  34  AA.HHHHHH .R.T.AA2HH.R.HH.R.T.AA.HH.R.HH.R.T.AA
+  33  AA.HHHHHHT.R.T.AA.HH.R.HH.R.T.AA.HH.R.HH.R. .AA
+  32  AAP.....l.lR..PAAP..lRl.llR..PAAP..lRlD.lR..PAA
+  31  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  30  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  29  AAP.....l..R..PAAP..l...l.R..PAAP...l...l...PAA
+  28  AA.T TTTTTlR.T.AA. TT TT lR.T.AA.T TTTTTT TT.AA
+  27  AA......l..R...AA...l...T.R.T.AA....l...l....AA
+  26  AARRRRRRRRRRRRRAARRRRRR.T.R.T.AARRRRRRRRRRRRRAA
+  25  AA..l...l..R...AA...l...T.R.T.AA....l...l....AA
+  24  AAlHHHH TTlRlTlAAlHHHHHHTlRlTlAAlHHHHHHHHHHTlAA
+  23  AA.HHHHHHT.R. .AA.HHHHHHT.R.T.AA.HHHHHHHHHHT.AA
+  22  AA....THHT.R.T.AA...l...l.R.l.AA....l6..l....AA
+  21  AARRR.HHHH.R.T.AARRRRRRRRRRRRRAARRRRRRRRRRRRRAA
+  20  AAl...HHHHlRlTlAAl..lRl.llRlllAAl...l...lRl.lAA
+  19  AA.HHHHHHT.R. .AA.TT.R.HH.R.T.AA.HH.R.HH.R.T.AA
+  18  AA.HHHHHHT.R.T.AA.TT.R.HH.R.T.AA.HH.R.HH.R.T.AA
+  17  AAP.....l..R..PAAP...R..l.R..PAAP...R....R..PAA
+  16  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  15  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  14  AAP...R.l.....PAAP..l...l.R..PAAP...l...l...PAA
+  13  AA.TT.R.   T T.AA.TTTTTT .R.T.AA.TTTTTTTTTTT8AA
+  12  AA...lRll....3.AA...l...llR...AA....l...l....AA
+  11  AARRRRRRRRRRRRRAARRRRRRRRRRRRRAARRRRRRRRRRRRRAA
+  10  AA..l.R.l...l..AA...l...l.R.l.AA....l...l....AA
+   9  AA. T.R.TTTTTT.AA.HHTHHHH.R.T.AA.HHHHHHHHHHT.AA
+   8  AAlHHlRlHHHHHHlAAlHHTHHHH7RlTlAAlHHHHHHHHHHTlAA
+   7  AA.HH.R.HHHHHH.AA...l.....R. .AA....l...l....AA
+   6  AA.HH.R.HHHHHH.AARRRRRRRR.R. .AARRRRRRRRRRRRRAA
+   5  AA.HH.R.HHHHHH9AA...l.....R.TaAA....l4..l....AA
+   4  AAlHHlRlHHHHHH.AA.HHHHHHTlR.T.AA.HHHHHHHHHHTlAA
+   3  AA.HH.R.HHHHHH.AA.HHHHHHT.R.T.AA.HHHHHHHHHHT.AA
+   2  AA..l.R.l.....PAAP..l...l.R..PAAP...l...l....AA
+   1  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+   0  SSAAAAAAAAAAAAASSAAAAAAAAAAAAASSAAAAAAAAAAAAASS
+  ^ z (north is up)
+
+CELLS (the city in 15 x 15 tile blocks; each block shows counts)
+cell (cx,cz)  x range   z range   local roads  avenue tiles  signals  house lots  trees  lamps  posts
+(0,3)          0-14   45-46             0            30        4           0      0      0      0
+(1,3)         15-29   45-46             0            30        4           0      0      0      0
+(2,3)         30-44   45-46             0            30        4           0      0      0      0
+(3,3)         45-46   45-46             0             4        4           0      0      0      0
+(0,2)          0-14   30-44            25            56        4           9     24     17      3
+(1,2)         15-29   30-44            17            56        4          12     21     11      4
+(2,2)         30-44   30-44            24            56        4          11     13     15      3
+(3,2)         45-46   30-44             0            30        4           0      0      0      0
+(0,1)          0-14   15-29            28            56        4           8     19     14      4
+(1,1)         15-29   15-29            35            56        4           4     21     21      4
+(2,1)         30-44   15-29            33            56        4           7     13     15      4
+(3,1)         45-46   15-29             0            30        4           0      0      0      0
+(0,0)          0-14    0-14            25            56        4          12     11     16      3
+(1,0)         15-29    0-14            33            56        4           6     16     16      4
+(2,0)         30-44    0-14            26            56        4          10     15     15      3
+(3,0)         45-46    0-14             0            30        4           0      0      0      0
+Totals: local roads and avenues from the layout; sidewalks 778, trees 153, lamps 140, posts 32, house lots 79.
+
+DELIVERY SPOTS
+  depot: (38, 32)
+  stop 01: (12, 40)
+  stop 02: (17, 34)
+  stop 03: (13, 12)
+  stop 04: (37, 5)
+  stop 05: (27, 38)
+  stop 06: (37, 22)
+  stop 07: (25, 8)
+  stop 08: (44, 13)
+  stop 09: (14, 5)
+  stop 10: (29, 5)
+
+TRAFFIC POSTS (32) as (x,z), ten per line
+  (2,17) (2,14) (2,32) (2,29) (14,2) (17,2) (14,17) (17,14) (17,17) (14,14)
+  (14,32) (17,29) (17,32) (14,29) (17,44) (14,44) (29,2) (32,2) (29,17) (32,14)
+  (32,17) (29,14) (29,32) (32,29) (32,32) (29,29) (32,44) (29,44) (44,17) (44,14)
+  (44,32) (44,29)
+
+STREET LAMPS (140) as (x,z), ten per line
+  (2,4) (2,8) (2,20) (2,24) (2,36) (2,40) (2,44) (4,2) (4,10) (4,25)
+  (4,40) (4,42) (4,44) (5,4) (5,8) (5,12) (7,4) (7,8) (7,12) (8,2)
+  (8,10) (8,12) (8,14) (8,17) (8,25) (8,27) (8,29) (8,32) (8,40) (8,42)
+  (8,44) (10,20) (10,24) (10,28) (10,32) (10,36) (10,40) (10,44) (12,10) (12,20)
+  (12,24) (12,36) (14,8) (14,20) (14,24) (14,36) (14,40) (17,8) (17,20) (17,24)
+  (17,40) (20,2) (20,5) (20,7) (20,10) (20,12) (20,14) (20,20) (20,22) (20,25)
+  (20,27) (20,29) (20,32) (20,44) (22,20) (22,32) (24,2) (24,10) (24,12) (24,14)
+  (24,17) (24,20) (24,22) (24,29) (24,32) (24,44) (25,4) (25,12) (25,20) (25,24)
+  (25,28) (25,32) (25,36) (27,8) (27,20) (27,24) (27,36) (28,10) (28,20) (28,22)
+  (29,8) (29,20) (29,24) (29,36) (29,40) (32,8) (32,20) (32,24) (32,40) (35,32)
+  (36,2) (36,5) (36,7) (36,10) (36,12) (36,14) (36,20) (36,22) (36,25) (36,27)
+  (36,29) (36,37) (36,44) (37,32) (40,2) (40,5) (40,7) (40,10) (40,12) (40,14)
+  (40,20) (40,22) (40,25) (40,27) (40,29) (40,32) (40,36) (40,40) (40,44) (42,20)
+  (42,36) (42,40) (42,44) (44,4) (44,8) (44,20) (44,24) (44,36) (44,40) (44,44)
+
