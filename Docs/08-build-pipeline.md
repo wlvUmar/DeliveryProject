@@ -5,14 +5,18 @@ The city is built by menu items under `Delivery/` in the Unity editor. Each stag
 ## Order
 | # | Menu item | Script | What it does |
 |---|---|---|---|
-| 1 | `Delivery/Stage 1 - Build Roads (seed 2026)` | `Assets/Editor/CityGenerator.cs` | **Creates a new scene** `DeliveryDemo.unity`. Builds roads, the ground (collider removed), `DeliveryCity` with `CityLayout`, and the first cameras. Everything in the scene is replaced. |
+| 1 | `Delivery/Stage 1 - Build Roads (seed 2026)` | `Assets/Editor/City Builder/CityGenerator.cs` | **Creates a new scene** `DeliveryDemo.unity`. Builds roads, the ground (collider removed), `DeliveryCity` with `CityLayout`, and the first cameras. Everything in the scene is replaced. |
 | 1b | `Delivery/Stage 1 - Build Roads (next random seed)` | same | As 1, with a new seed. Remember the seed; the other stages depend on it. |
 | 2 | `Delivery/Stage 2 - Add Houses (scene seed)` | same | Opens the scene. Adds `Sidewalks`, `Houses`, `Trees`. |
 | 3 | `Delivery/Stage 3 - Place Depot and Delivery Spots (scene seed)` | same | Opens the scene. Adds `Spots` (depot + 10 stops). |
-| 4 | `Delivery/Stage 4 - Add Van and Demo Controller (scene)` | `Assets/Editor/VanSetup.cs` | Adds `RoadNetwork`, the `Van`, `DeliveryDemoController`, and the cameras. Safe to rerun. |
-| 6 | `Delivery/Stage 6 - Add Traffic Lights (scene)` | `Assets/Scripts/TrafficLightSetup.cs` | Adds the `TrafficLights` group. |
-| L | `Delivery/Lighting - Add Street Lights (scene)` | `Assets/Scripts/StreetLightSetup.cs` | Adds the `StreetLights` group. |
-| X | `Delivery/Export - City as text map (open scene)` | `Assets/Editor/CityTextExporter.cs` | Writes `Docs/data/city-map.txt`: a 47 x 47 text map, a legend, block counts and the post and lamp lists. Read only. The header says whether the scene has unsaved changes. |
+| 4 | `Delivery/Stage 4 - Add Van and Demo Controller (scene)` | `Assets/Editor/Test Scenes/VanSetup.cs` | Adds `RoadNetwork`, the `Van`, `DeliveryDemoController`, and the cameras. Safe to rerun. |
+| 4b | `Delivery/Stage 4b - Replace Van Model (scene)` | `Assets/Editor/Test Scenes/VanSetup.cs` | Swaps only the van model (white minivan from Stage 7a) and keeps the van's settings; sets its half length and stop line. |
+| 6 | `Delivery/Stage 6 - Add Traffic Lights (scene)` | `Assets/Scripts/Traffic/TrafficLightSetup.cs` | Adds the `TrafficLights` group. |
+| L | `Delivery/Lighting - Add Street Lights (scene)` | `Assets/Scripts/Traffic/StreetLightSetup.cs` | Adds the `StreetLights` group. |
+| 7a | `Delivery/Stage 7a - Build Generic Car Prefabs` | `Assets/Editor/City Builder/GenericCarPrefabs.cs` | One-off: builds the 10 car prefabs from the Generic Passenger Cars FBX. |
+| 7 | `Delivery/Stage 7 - Add Traffic Cars (scene)` | `Assets/Editor/City Builder/TrafficCarSetup.cs` | Adds the `TrafficCars` group (60 cars, generic car prefabs from Stage 7a; Kenney cars if those are missing). |
+| 9 | `Delivery/Stage 9 - Optimise Scene (static batching, shadows)` | `Assets/Editor/City Builder/SceneOptimizer.cs` | **Run last**, and again after any stage that rebuilds a group. Marks the city groups that never move as static (Unity merges them into fewer draw calls) and turns off shadows on flat things (roads, sidewalks, ground, stop markers). Saves the scene. |
+| X | `Delivery/Export - City as text map (open scene)` | `Assets/Editor/City Builder/CityTextExporter.cs` | Writes `Docs/data/city-map.txt`: a 47 x 47 text map, a legend, block counts and the post and lamp lists. Read only. The header says whether the scene has unsaved changes. |
 
 - There is no Stage 5 menu item. Stage 5 (van tuning) changes code, not the scene. The car physics test is separate (`Delivery/Car Test - Build Scene`, scene `CarTest.unity`).
 - Each menu item saves the scene when it finishes.
@@ -37,3 +41,5 @@ The city is built by menu items under `Delivery/` in the Unity editor. Each stag
 2. Run stages 2, 3, 4, 6 and the lights, in order.
 3. Run the compile check and a short Play test.
 4. Record the seed, the number of road tiles, the links, the ACO time and the tour length in `10-status-and-decisions.md`.
+
+- **Stage 1c - Plain Asphalt Roads (scene)** (`Editor/City Builder/PlainAsphalt.cs`): the city uses one tile per lane, but each Kenney road piece is a whole two-lane road, so lanes got T-junction pieces and junctions crossroad pieces, whose corner kerb squares showed up in the middle of the road. The dead-end rows (road-bend-square) and the rounded corners (road-bend, which left grass showing in the outer corner) are included. This swaps those tiles' mesh for a flat square of plain asphalt (same colour texture and asphalt spot as Kenney's piece). Stage 1 calls it too. Safe to run again (2026-12-06).

@@ -118,3 +118,6 @@ gemini_key.txt
 Assets/StreamingAssets/gemini_api_key.txt
 Assets/StreamingAssets/gemini_api_key.txt.meta
 *api_key*
+
+# Debug screenshots (kept out of the hand-in zip too)
+/[Ss]creenshots/

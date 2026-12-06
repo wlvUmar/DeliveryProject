@@ -19,7 +19,7 @@ Read this file first, every session. Then read `Docs/README.md` for the index.
 5. **Check what already exists first.** The project already has many Kenney models (`Assets/Art/Kenney/`). Search before creating a new model, script or asset. A past session missed the traffic light models because it did not search.
 6. **Check the layout data before placing objects.** Use `CityLayout` (roads, houses, spots) and the rules in `Docs/01` to `Docs/03`. Do not place props by eye.
 7. **Verify before claiming.** Label every result with what was actually done:
-   - **COMPILED**: `Tools/check-scripts.ps1` passes.
+   - **COMPILED**: the compile check passes (`Tools/check-scripts.sh` on Linux, `Tools/check-scripts.ps1` on Windows).
    - **RAN**: it was played in the Unity editor and the log or screenshot showed the result.
    - **SEEN**: a screenshot of the result was read.
    - **NOT CHECKED**: anything else. Say so plainly.
@@ -28,7 +28,8 @@ Read this file first, every session. Then read `Docs/README.md` for the index.
 
 ## Code rules
 
-- C#, Unity conventions. Runtime scripts go in `Assets/Scripts/` with `namespace DeliveryRouting`. Editor menu tools go in `Assets/Editor/`.
+- C#, Unity conventions. Runtime scripts go in the system folders under `Assets/Scripts/` (`City`, `Traffic`, `Van`, `Route Planning`, `AI`, `App and UI`, `Cameras`, `Debug Views`, see `Docs/LEARNING-GUIDE.md`) with `namespace DeliveryRouting`. Editor menu tools go in `Assets/Editor/City Builder/` or `Assets/Editor/Test Scenes/`.
+- Names: descriptive, 2 or 3 words, no abbreviations (`tileSize`, not `t`; `deltaTime`, not `dt`). `x`, `y`, `z` only for coordinates.
 - Short scripts that a beginner can read. Plain comments that say what the code does and why. No jokes, no metaphors in names (for example, no "ant anatomy" names: use `RoutesPerRound`, not `AntBrain`).
 - Put tunable values in `public` fields with a `[Tooltip]` or a comment, not as magic numbers in the middle of the logic.
 - The city has **no colliders** on purpose (the ground collider is removed). Do not add physics that depends on city colliders without checking the road graph first.
@@ -45,11 +46,13 @@ Read this file first, every session. Then read `Docs/README.md` for the index.
 ## Commands
 
 - Compile check (no Unity window needed):
-  `powershell -ExecutionPolicy Bypass -File Tools\check-scripts.ps1`
+  - Linux: `bash Tools/check-scripts.sh`
+  - Windows: `powershell -ExecutionPolicy Bypass -File Tools\check-scripts.ps1`
 - Unity tooling (MCP bridge, screenshots, Play mode): see `Docs/09-unity-tooling.md`.
 
 ## Where things are
 
 - `Docs/README.md`: index of all system docs.
+- `Docs/LEARNING-GUIDE.md`: every concept and system in reading order.
 - `Docs/10-status-and-decisions.md`: what is approved, what is built but unverified, and what the user must decide.
 - `..\HANDOFF.md`: the long history from earlier sessions. Useful for background. The current status is in `Docs/10`, which wins if they disagree.

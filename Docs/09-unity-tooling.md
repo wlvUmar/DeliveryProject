@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File Tools\check-scripts.ps1
   - `raw manage_editor '{"action": "play"}'` and `'{"action": "stop"}'`
   - `raw manage_camera '{"action": "screenshot", "capture_source": "game_view"}'`
   - `raw refresh_unity '{"scope": "scripts", "compile": "request", "mode": "force", "wait_for_ready": true}'`: recompile. Wait about 40 to 75 seconds, then poll `status`.
-- Export a screenshot and read the file with the Read tool. Screenshots go to `Assets\Screenshots\`.
+- Export a screenshot and read the file with the Read tool. Screenshots go to `Screenshots\`.
 
 ## 4. Rules for Unity control
 - **Stop Play** before running a menu item. Menu items fail silently in Play mode, and also when the editor script has not compiled.

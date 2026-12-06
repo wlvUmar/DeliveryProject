@@ -60,7 +60,7 @@ ACO picks the order of stops. With capacity, an order is only valid if the load 
 - S1: warehouses in the road generator: pick dead-end spurs, add a warehouse model at each, and record them in `CityLayout`. Verify the network still connects.
 - S2: storage data: capacity, load, warehouse stock. A small test in Play with stock and load in the log.
 - S3: state machine in `DeliveryAgent` with the states above. Load and unload at warehouses. Log each state change.
-- S4: capacity-aware ACO: feasibility check in the ant's choice. The base rule stays. Benchmark against the current planner, with the time and distance recorded (`06`).
+- S4: ~~capacity-aware ACO~~ replaced on 2026-12-06: the workshop ACO picks the stop order and `LoadPlanner` adds the warehouse visits afterwards (`06`). The ACO itself is not changed, to keep to the brief.
 - S5: visuals: warehouse stock labels, the van panel, pickup and delivery colours.
 - S6: restock and events (optional): restock rate, a warehouse closed for a time.
 
@@ -74,3 +74,14 @@ ACO picks the order of stops. With capacity, an order is only valid if the load 
 - `13` R5.2 (warehouse at dead ends, the open question about the depot).
 - `06` (ACO base and the planner).
 - `05` (van states and driving).
+
+## Where stops may be placed (2026-12-06, user request)
+Stage 3 (`CityGenerator.PlaceSpots`) applies hard rules before the spacing rule:
+1. The stop and the road tile the van stops on are at least `SignalClearTiles` (3) tiles from any junction with traffic lights. No pickup or delivery happens at a light.
+2. The van's road tile is not inside a crossing (a junction or a corner of two streets).
+3. No two stops share a road tile.
+The console prints how many candidates each rule rejected (seed 2026: 7 near lights, 2 at crossings, 0 shared). The closest stop to a light pole is now 2.4 tiles. RAN.
+
+## Stops view (P key), 2026-12-06
+- `SpotsView.cs` on the van. Beacons by job: blue depot, purple warehouse, orange delivery, green pickup, grey served. A line joins each stop to the road tile the van parks on.
+- Small squares on every sidewalk tile Stage 3 considered: green if a stop may go there (passes the rules above), red if a rule excludes it. Stage 3 stores them in `CityLayout.SpotCandidates` and `CityLayout.SpotRejected` (365 and 169 for seed 2026).

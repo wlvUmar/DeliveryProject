@@ -43,14 +43,14 @@ Car physics (`CarTest.unity`, `CarController`) is a separate experiment. The use
 11. **Comments**: remove all comments from the project, or keep them? The user asked earlier; not decided for the whole project.
 12. **Tutor** agreement for the Task 2 topic, and the report title mismatch (grid says "Interactive 3D Applications", brief says "Complex Systems").
 13. **Parcel photo** for recognition (`Assets/StreamingAssets/parcel_sample.jpg`). Missing. A freely licensed photo is needed.
-14. **Workshop examples**: now in `CS\Workshops\`. The assessment requires ACO, chatbot and MobileNet to be based on them, with extensions allowed. ACO now uses the workshop base (see `06`). Chatbot and MobileNet still need checking against their workshop examples. Weather is an optional extension (the assessment does not name OpenWeather), so Open-Meteo stays.
+14. **Workshop examples**: now in `CS\Workshops\`. The assessment requires ACO, chatbot and MobileNet to be based on them, with extensions allowed. ACO now uses the workshop base (see `06`). Chatbot and MobileNet were brought in line with their workshops on 2026-12-06 (MobileNet: graph normalisation, centre crop, top 3; chatbot: `KnowledgeDatabase` keyword retrieval and the workshop prompt). Extras on top are labelled in the code comments. Weather is an optional extension (the assessment does not name OpenWeather), so Open-Meteo stays.
 
 ## Known bugs (not fixed)
 1. **Stranding after a closure**: closing a road can cut the van off from stops. Stops that cannot be reached are dropped, and the run ends with "Stops left 0" while the van is mid-road. Seen at tile (44, 31). Planned fix: refuse a closure that makes any remaining stop unreachable, and show "no route to stop N" on the van panel.
 2. **Two stops on one road tile** make the planner return no route ("ACO found no route").
 3. **Stuck after B** (the van does not turn round): a fix was made for a target directly behind the van. The replan trigger may never fire if the closed road is ahead. Not verified in Play.
 4. **Benchmark junction count** (692) is wrong. Do not quote it.
-5. **Gemini** model id `gemini-2.5-flash` needs checking on first run. Chatbot not tested. Key file exists at `Assets/StreamingAssets/gemini_api_key.txt`.
+5. **Gemini** model is `gemini-3.5-flash` (2026-12-06: 2.5 returns 404, 3.8 timed out). Chatbot RAN with knowledge retrieval, live van state and the last parcel scan. Key file exists at `Assets/StreamingAssets/gemini_api_key.txt`.
 6. **MobileNet** (`ParcelRecognizer`) not tested, because the sample photo is missing.
 7. **Van model direction**: the handoff asks to check that the van drives forward, and to rotate the `Model` child 180 degrees on Y if it drives backwards. Not confirmed.
 8. **Log noise**: old STALL lines are hard to tell apart from new ones. Clear the console before a test.
@@ -66,7 +66,7 @@ Car physics (`CarTest.unity`, `CarController`) is a separate experiment. The use
 - "Assets and Tutorials Used" document: add the Kenney packs (suburban, roads, commercial, car, nature) and the parcel photo source. Say that no tutorials were used.
 - Task 2 report: re-check MobileNet figures (V1 about 70.6% top-1, 4.2M parameters; V2 72.0% and 3.4M) against the papers. Check the He et al. citation (arXiv or CVPR) and the Bojarski et al. author list.
 - Presentation: update after the final build. The narrated video is recorded by the user.
-- Project zip: exclude `Library`, `Temp`, `Logs`, `obj`, and `Assets\Screenshots`.
+- Project zip: exclude `Library`, `Temp`, `Logs`, `obj`, and `Screenshots`.
 - Delete the leftover `DeliveryRoutingAgent` folder. Done on 2026-11-19 at the user's request.
 
 ## Working log (recent)
