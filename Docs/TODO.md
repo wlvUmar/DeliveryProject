@@ -60,7 +60,7 @@ Tick an item only with a verify label from `CLAUDE.md` (RAN or SEEN). COMPILED i
 - [x] 60 traffic cars: car-following, crossing booking, lights, no overlaps (RAN, 2026-12-06).
 - [x] Dashcam confirms the vehicle in front with MobileNet (region proposal) and draws a box on the K picture (RAN).
 - [ ] Add the Kenney car-kit (CC0) to "Assets and Tutorials Used".
-- [ ] Add to "Assets and Tutorials Used": **"Generic passenger car pack" by Comrade1280**, Sketchfab, Creative Commons (credit the author): https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5 (traffic cars and the van; note also in `Assets/Art/GenericCars/CREDITS.txt`).
+- [ ] Add to "Assets and Tutorials Used": **"Generic passenger car pack" by Comrade1280**, Sketchfab, CC Attribution (CC BY 4.0): https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5 (traffic cars and the van; note also in `Assets/Art/GenericCars/CREDITS.txt`).
 - [ ] Task 2 report: mention the measured limit (low-poly cars from behind are not recognised; domain shift). Numbers in Docs/15.
 
 ## Ideas for later (not part of the brief)
