@@ -1,0 +1,7 @@
+"Generic passenger car pack" by Comrade1280
+https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5
+Licence: Creative Commons (as given on the Sketchfab page). Credit the author.
+
+Changes made for this project: the showroom file was split into one prefab per car
+(Delivery/Stage 7a), the paint is a grey copy of the pack's texture tinted per car, and
+the cars are drawn 1.82 times real size. The white minivan is used as the delivery van.
