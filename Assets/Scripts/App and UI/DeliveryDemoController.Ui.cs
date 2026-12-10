@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -48,6 +49,10 @@ public partial class DeliveryDemoController
     private GameObject _vanPanelObject;
     private Text _vanText;
     private GameObject _assistantPanelObject;
+    private RawImage _previewImage;
+    private Text _categoryText;
+    private Text[] _resultLabels;
+    private RectTransform[] _resultBars;
     private Text _replyText;
     private Text _recogniseText;
     private InputField _questionField;
@@ -91,6 +96,10 @@ public partial class DeliveryDemoController
         // "() => ..." is a lambda: a small unnamed method that the button runs when it is clicked.
         MakeButton(root, "/ for help", new Vector2(1, 1), new Vector2(-12, -12), new Vector2(170, 34),
             () => _showHelp = !_showHelp);
+
+        // "New random run" button, under the help button. Same as pressing N: new seeds for traffic and the van, then reload.
+        MakeButton(root, "New random run (N)", new Vector2(1, 1), new Vector2(-12, -56), new Vector2(170, 34),
+            () => RandomiseRun());
 
         BuildStorageCard(root);
         BuildControls(root);
@@ -166,7 +175,7 @@ public partial class DeliveryDemoController
     /// <summary>The assistant, shown with J. Gemini question box and parcel recognition.</summary>
     private void BuildAssistantPanel(Transform root)
     {
-        _assistantPanelObject = MakePanel(root, "Assistant panel", new Vector2(1, 1), new Vector2(-12, -60), new Vector2(560, 380));
+        _assistantPanelObject = MakePanel(root, "Assistant panel", new Vector2(1, 1), new Vector2(-12, -60), new Vector2(560, 520));
         var assistantRoot = _assistantPanelObject.transform;
         var fieldObject = MakePanel(assistantRoot, "Question box", new Vector2(0, 1), new Vector2(12, -12), new Vector2(536, 36));
         _questionField = fieldObject.AddComponent<InputField>();
@@ -176,13 +185,103 @@ public partial class DeliveryDemoController
         _questionField.text = _question;
         // Every time the text changes, copy it into _question.
         _questionField.onValueChanged.AddListener(value => _question = value);
-        MakeButton(assistantRoot, "Ask Gemini", new Vector2(0, 1), new Vector2(12, -58), new Vector2(262, 36),
+        MakeButton(assistantRoot, "Ask chatbot",new Vector2(0, 1), new Vector2(12, -58), new Vector2(536, 36),
             // Ask sends the question and later calls "reply => _reply = reply" with Gemini's answer (a callback).
             () => _chatbot.Ask(_question, reply => _reply = reply));
-        MakeButton(assistantRoot, "Recognise sample parcel", new Vector2(0, 1), new Vector2(286, -58), new Vector2(262, 36),
-            RecogniseSample);   // a method name can be passed directly instead of a lambda
         _replyText = MakeText(assistantRoot, "Reply", new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -110), new Vector2(536, 120), 17);
-        _recogniseText = MakeText(assistantRoot, "Recognition", new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -240), new Vector2(536, 120), 17);
+        BuildRecognitionSection(assistantRoot);
+    }
+
+    /// <summary>Parcel recognition: load an image by path, or use the sample photo, then see the top five results.</summary>
+    private void BuildRecognitionSection(Transform assistantRoot)
+    {
+        _recogniseText = MakeText(assistantRoot, "Recognition title", new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -240), new Vector2(536, 26), 18);
+        _recogniseText.text = "Parcel recognition (MobileNetV2)";
+
+        MakeButton(assistantRoot, "Next sample photo", new Vector2(0, 1), new Vector2(12, -272), new Vector2(536, 32), ShowNextSample);
+        MakeButton(assistantRoot, "Use sample photo", new Vector2(0, 1), new Vector2(12, -312), new Vector2(262, 32),
+            () => RunRecognition(_sampleParcel, "sample photo"));
+        _categoryText = MakeText(assistantRoot, "Category", new Vector2(0, 1), new Vector2(0, 1), new Vector2(286, -312), new Vector2(262, 32), 16);
+
+        // The picture being tested. Hidden until an image is loaded.
+        var previewBack = MakePanel(assistantRoot, "Image background", new Vector2(0, 1), new Vector2(12, -356), new Vector2(200, 150));
+        var previewObject = new GameObject("Image preview", typeof(RectTransform), typeof(RawImage));
+        previewObject.transform.SetParent(previewBack.transform, false);
+        var previewRect = (RectTransform)previewObject.transform;
+        previewRect.anchorMin = Vector2.zero;
+        previewRect.anchorMax = Vector2.one;
+        previewRect.offsetMin = previewRect.offsetMax = Vector2.zero;
+        _previewImage = previewObject.GetComponent<RawImage>();
+        _previewImage.enabled = false;
+
+        // Five result rows: name and percentage, then a bar whose length is the score.
+        const float barWidth = 136f;
+        _resultLabels = new Text[ResultRows];
+        _resultBars = new RectTransform[ResultRows];
+        for (int row = 0; row < ResultRows; row++)
+        {
+            float y = -356 - row * 30;
+            _resultLabels[row] = MakeText(assistantRoot, $"Result {row + 1}", new Vector2(0, 1), new Vector2(0, 1), new Vector2(224, y), new Vector2(184, 26), 15);
+            var track = MakePanel(assistantRoot, $"Bar track {row + 1}", new Vector2(0, 1), new Vector2(412, y - 6), new Vector2(barWidth, 14));
+            var fill = MakePanel(track.transform, $"Bar fill {row + 1}", new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(0, 14));
+            var fillRect = (RectTransform)fill.transform;
+            fillRect.anchorMin = new Vector2(0, 0);
+            fillRect.anchorMax = new Vector2(0, 1);
+            fillRect.pivot = new Vector2(0, 0.5f);
+            fillRect.anchoredPosition = Vector2.zero;
+            fill.GetComponent<Image>().color = new Color(0.85f, 0.85f, 0.85f, 1f);
+            _resultBars[row] = fillRect;
+        }
+    }
+
+    private const int ResultRows = 5;
+    private const float ResultBarWidth = 136f;
+
+    private int _nextSampleIndex;   // which sample photo the next button press shows
+
+    /// <summary>
+    /// Shows the next photo in StreamingAssets/samples (sorted by name, wrapping round) and recognises it.
+    /// No file dialog: a native dialog froze the game while it was open.
+    /// </summary>
+    private void ShowNextSample()
+    {
+        string folder = Path.Combine(Application.streamingAssetsPath, "samples");
+        if (!Directory.Exists(folder)) { _categoryText.text = "No samples folder"; return; }
+        string[] files = Directory.GetFiles(folder, "*.jpg");
+        if (files.Length == 0) { _categoryText.text = "No sample photos"; return; }
+        System.Array.Sort(files, System.StringComparer.Ordinal);
+        string path = files[_nextSampleIndex % files.Length];
+        _nextSampleIndex++;
+        var image = new Texture2D(2, 2);
+        if (!ImageConversion.LoadImage(image, File.ReadAllBytes(path))) { _categoryText.text = "Not an image file"; return; }
+        RunRecognition(image, Path.GetFileName(path));
+    }
+
+    /// <summary>Classifies one image and shows it with the top five results.</summary>
+    private void RunRecognition(Texture2D image, string sourceName)
+    {
+        if (image == null) { _categoryText.text = "No image"; return; }
+        _recognizer.Classify(image, false);
+        _previewImage.texture = image;
+        _previewImage.enabled = true;
+
+        var top = _recognizer.LastTop;
+        for (int row = 0; row < ResultRows; row++)
+        {
+            if (row < top.Count)
+            {
+                _resultLabels[row].text = $"{top[row].label}  {top[row].score * 100f:F1}%";
+                _resultBars[row].sizeDelta = new Vector2(top[row].score * ResultBarWidth, 0);
+            }
+            else
+            {
+                _resultLabels[row].text = "";
+                _resultBars[row].sizeDelta = Vector2.zero;
+            }
+        }
+        _categoryText.text = _recognizer.LastConfidence < 0.5f
+            ? $"{_recognizer.LastCategory} (low confidence)"
+            : _recognizer.LastCategory;
     }
 
     /// <summary>The full help, shown with / (or the button top right). Every key and button is listed here.</summary>
@@ -252,7 +351,9 @@ public partial class DeliveryDemoController
         _controlsObject.SetActive(_showControls);
         _vanPanelObject.SetActive(_showVanPanel);
         _assistantPanelObject.SetActive(_showAssistant);
-        _helpObject.SetActive(_showHelp);
+        _helpObject.SetActive(false);   // the help text is drawn by the HUD (DeliveryDemoController.Hud.cs); this copy was a second panel
+        // The storage card is the van's sidebar. It shows with the van panel (H), not all the time.
+        if (_storageObject != null) _storageObject.SetActive(_showVanPanel);
 
         if (_agent != null) UpdateStorageCard();
 
@@ -272,7 +373,6 @@ public partial class DeliveryDemoController
         if (_showAssistant)
         {
             _replyText.text = "Reply: " + (_chatbot.IsBusy ? "..." : _reply);
-            _recogniseText.text = "Recognition: " + _recogniseResult;
         }
     }
 
@@ -333,23 +433,10 @@ public partial class DeliveryDemoController
     private bool TypingInField()
     {
         // currentSelectedGameObject is the UI element that has keyboard focus (the one being typed in), or null.
+        // A hidden assistant panel cannot take typing, so a field left focused must not block the keys.
+        if (!_showAssistant) return false;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.GetComponent<InputField>() != null;
-    }
-
-    /// <summary>
-    /// Runs MobileNet on the sample parcel photo and stores the result for the assistant panel.
-    /// Called by the "Recognise sample parcel" button. If the photo is missing, it says where to add it.
-    /// </summary>
-    private void RecogniseSample()
-    {
-        if (_sampleParcel == null)
-        {
-            _recogniseResult = "Add Assets/StreamingAssets/parcel_sample.jpg";
-            return;
-        }
-        _recognizer.Classify(_sampleParcel);
-        _recogniseResult = $"{_recognizer.LastSummary} -> {_recognizer.LastCategory}";
     }
 
     /// <summary>Makes a dark rectangle (an Image) under 'parent'. Returns the new object.</summary>

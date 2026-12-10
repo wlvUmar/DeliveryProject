@@ -25,7 +25,7 @@ namespace DeliveryRouting
         /// <summary>Toggles the overlay when the key is pressed.</summary>
         private void Update()
         {
-            if (Input.GetKeyDown(toggleKey))
+            if (GameKeys.Down(toggleKey))
             {
                 visible = !visible;
                 Apply();

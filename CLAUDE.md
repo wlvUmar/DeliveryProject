@@ -10,6 +10,13 @@ Read this file first, every session. Then read `Docs/README.md` for the index.
 - The main scene is `Assets/Scenes/DeliveryDemo.unity`. Other scenes (`CarTest`, `RoadCalibration`, `SampleScene`) are experiments and are not part of the delivery city.
 - **There is no git repository.** Nothing can be undone with git. Before deleting or replacing a file, read it and copy it somewhere safe.
 
+## Standing instruction from the user (overrides the rules below where they conflict)
+
+- Treat the user's replies as **yes**. Do not ask yes/no questions. If a choice is needed, pick the most sensible option, say which one you picked, and carry on.
+- Keep working until the user stops you with Esc. Do not end the turn while there is still something you can do.
+- When a task looks finished, polish it and clean it up before reporting.
+- Still verify before claiming a result (see rule 7 below). "Yes to everything" does not mean claiming things work without checking.
+
 ## How we work (required)
 
 1. **Plan before code.** For any change bigger than one line, write the plan first: the goal, the files to change, the steps, and what will be checked. Put the plan in the reply. If the change affects the design, write it in the matching `Docs/` file. Then build.
@@ -42,6 +49,8 @@ Read this file first, every session. Then read `Docs/README.md` for the index.
 - Stop Play mode before running any editor menu item. Menu items fail silently in Play mode.
 - After editing a C# file, run the compile check. Unity also recompiles when it regains focus; watch its Console for `error CS`.
 - Kenney assets are CC0. Record any new asset source in the "Assets and Tutorials Used" document.
+- **HUD and IMGUI overlays are hidden while the `StreetCam` object is enabled** (depth 0, solid-colour clear). Found in the DeliveryDemo scene on 2026-12-09 by a screen capture. `StreetCam` is disabled in the scene now, and it is not one of the cameras 1 to 4. If you enable it again, the HUD, van speed label and other OnGUI text disappear. Give it a depth below the Van camera, or keep it disabled.
+- To check overlays, take a screen capture with `gnome-screenshot`. The Unity camera screenshot leaves out IMGUI.
 
 ## Commands
 

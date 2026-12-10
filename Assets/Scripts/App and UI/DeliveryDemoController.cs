@@ -63,7 +63,6 @@ namespace DeliveryRouting
         // and the sample parcel photo (null if the file is missing).
         private string _question = "What time is the evening delivery window? I prefer evening deliveries.";
         private string _reply = "";
-        private string _recogniseResult = "";
         private Texture2D _sampleParcel;
 
         // Toggled panels. All start hidden; the storage card is always on.
@@ -133,6 +132,7 @@ namespace DeliveryRouting
         /// </summary>
         private void Start()
         {
+            _showControls = false;  // the Tab panel starts closed; keys 1 to 4 still switch cameras
             BuildUi();
             if (enabled && AutoStart) StartRun();
         }
@@ -146,22 +146,29 @@ namespace DeliveryRouting
             if (!enabled) return;
             if (TypingInField()) return;
 
-            if (Input.GetKeyDown(KeyCode.Space)) StartRun();
-            if (Input.GetKeyDown(KeyCode.Slash)) _showHelp = !_showHelp;
-            if (Input.GetKeyDown(KeyCode.Tab)) _showControls = !_showControls;
-            if (Input.GetKeyDown(KeyCode.H)) _showVanPanel = !_showVanPanel;
-            if (Input.GetKeyDown(KeyCode.J)) _showAssistant = !_showAssistant;
+            if (GameKeys.Down(KeyCode.Space)) StartRun();
+            if (GameKeys.Down(KeyCode.N)) RandomiseRun();
+            if (GameKeys.Down(KeyCode.Slash)) _showHelp = !_showHelp;
+            if (GameKeys.Down(KeyCode.Tab)) _showControls = !_showControls;
+            if (GameKeys.Down(KeyCode.H)) _showVanPanel = !_showVanPanel;
+            if (GameKeys.Down(KeyCode.J))
+            {
+                _showAssistant = !_showAssistant;
+                // Closing the panel also drops keyboard focus from its chat box, so the keys work again.
+                if (!_showAssistant && UnityEngine.EventSystems.EventSystem.current != null)
+                    UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            }
 
             // The van marker helps in the overview and free camera only, so hide it in the van camera.
             if (_vanMarker != null) _vanMarker.SetActive(!IsVanCameraActive());
 
-            if (Input.GetKeyDown(KeyCode.C))
+            if (GameKeys.Down(KeyCode.C))
             {
                 _network.ClearBlocks();
                 Debug.Log("[Demo] All closed roads reopened.");
             }
 
-            if (Input.GetKeyDown(KeyCode.B))
+            if (GameKeys.Down(KeyCode.B))
             {
                 // UpcomingEdge gives the next road segment as two tiles (fromTile to toTile); "out" lets a method return extra values.
                 if (!_agent.UpcomingEdge(out var fromTile, out var toTile))
@@ -200,6 +207,17 @@ namespace DeliveryRouting
         }
 
         /// <summary>Reopens every road, shows every stop again and starts the van on a new route.</summary>
+        /// <summary>
+        /// New random seeds for the traffic and the van, then reload this scene so every object starts again with them.
+        /// The city layout does not change: it is built from its own seed (rebuild from the Delivery menu to change it).
+        /// </summary>
+        private void RandomiseRun()
+        {
+            RunSeeds.Traffic = UnityEngine.Random.Range(1, 1000000);
+            RunSeeds.Van = UnityEngine.Random.Range(1, 1000000);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
+        }
+
         private void StartRun()
         {
             _network.ClearBlocks();

@@ -65,7 +65,7 @@ namespace DeliveryRouting
         /// <summary>Shows or hides the view when P is pressed.</summary>
         private void Update()
         {
-            if (!Input.GetKeyDown(ToggleKey)) return;
+            if (!GameKeys.Down(ToggleKey)) return;
             Visible = !Visible;
             if (Visible) Build();
             else Clear();
@@ -112,7 +112,7 @@ namespace DeliveryRouting
                 Destroy(beacon.GetComponent<Collider>());
                 beacon.transform.SetParent(_root, false);
                 beacon.transform.position = spotPosition + Vector3.up * (BeaconHeight / 2f);
-                beacon.transform.localScale = new Vector3(0.3f, BeaconHeight / 2f, 0.3f) * tileSize;
+                beacon.transform.localScale = new Vector3(0.15f, BeaconHeight / 2f, 0.15f) * tileSize;   // thin pillar, so it does not hide the cars
                 var beaconRenderer = beacon.GetComponent<Renderer>();
                 beaconRenderer.material = MakeMaterial(ColourOf(spot));
                 beaconRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

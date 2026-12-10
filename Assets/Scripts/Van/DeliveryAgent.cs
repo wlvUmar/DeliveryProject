@@ -172,10 +172,19 @@ namespace DeliveryRouting
         public class AcoRecord
         {
             public List<Vector2Int> Tiles = new List<Vector2Int>();   // road tile of each ACO node; [0] is the start
+            // Every stop the van plans this run (depot, warehouses, deliveries, pickups), for the ACO view's pillars.
+            public List<(Vector2Int tile, PlanKind kind)> StopPoints = new List<(Vector2Int, PlanKind)>();
             public List<(double[,] trail, List<int> best)> Rounds = new List<(double[,], List<int>)>();
+            // For each round, the tour of every ant that round (indices into Tiles). Used by the ant debug view.
+            public List<List<List<int>>> AntTours = new List<List<List<int>>>();
             public double BestLength;   // cost of the best tour the ACO found
+            // The planner's full route, tile by tile, in drive order: the same tiles the van follows.
+            public List<Vector2Int> PlannedTiles = new List<Vector2Int>();
         }
         public AcoRecord LastAco { get; private set; }   // record of the last plan, or null before the first plan
+
+        /// <summary>The tiles the van still has to drive, next tile first. Changes after every stop.</summary>
+        public IReadOnlyList<Vector2Int> RemainingTiles => _path;
 
         /// <summary>What a spot is used for in this run: "delivery", "pickup", "warehouse", or "" if unknown.</summary>
         public string KindName(int spot) => _spotKind.TryGetValue(spot, out var kind) ? kind.ToString().ToLowerInvariant() : "";
@@ -297,7 +306,7 @@ namespace DeliveryRouting
                 _stock[warehouse] = WarehouseStartStock;
                 _spotKind[warehouse] = PlanKind.Warehouse;
             }
-            var kindRandom = new System.Random(RandomSeed);
+            var kindRandom = new System.Random(RunSeeds.Van ?? RandomSeed);
             foreach (int stop in Stops)
                 _spotKind[stop] = kindRandom.NextDouble() < PickupChance ? PlanKind.Pickup : PlanKind.Delivery;
 
@@ -435,6 +444,7 @@ namespace DeliveryRouting
             // Distance moved this frame, in tiles, added to the leg and run totals.
             double moved = PlanarDistance(positionBefore, transform.position) / tileSize;
             _legTiles += moved;
+            RollWheels((float)moved);
             _totalTiles += moved;
 
             // Tiles passed on the route.
@@ -488,6 +498,7 @@ namespace DeliveryRouting
             while (_order.Count > 0 && EntryOf(_order[0]) == _currentTile) Arrive();
             if (_order.Count == 0)
             {
+                Log($"Run ends: no stops left (path {_path.Count} tiles, at {_currentTile}).");   // diagnostic: why the run ended
                 Finish();
                 return;
             }
@@ -497,6 +508,7 @@ namespace DeliveryRouting
 
             if (_order.Count == 0 || _path.Count == 0)
             {
+                Log($"Run ends: no path to the next stop (stops left {_order.Count}, path {_path.Count} tiles, at {_currentTile}).");   // diagnostic
                 Finish();
                 return;
             }
@@ -646,7 +658,14 @@ namespace DeliveryRouting
             if (CurrentState == State.Finished) return;
             CurrentState = State.Finished;
             CurrentPhase = Phase.Finished;
-            if (_occupancy != null) _occupancy.ReleaseAll(this);
+            // A finished van is parked at the depot, which can be on a live lane. Take it out of the traffic table so the
+            // cars behind it are not held for ever (a finished van holds no tiles, so nothing else waits for it).
+            if (_occupancy != null)
+            {
+                _occupancy.Unregister(this);
+                // Forget the table, so the next run registers the van again (TrafficSpeedCap registers only when this is null).
+                _occupancy = null;
+            }
             _path.Clear();
             _laneLine.Clear();
             _speed = 0;
@@ -741,6 +760,8 @@ namespace DeliveryRouting
                 var route = Network.Path(_currentTile, EntryOf(spot));
                 if (route.Count >= 2)
                 {
+                    // Per-leg check: planned length of this leg, to compare with the metres actually driven on it.
+                    Log($"[Leg] to {spot}: planned {(route.Count - 1) * TileMetres:F0} m over {route.Count - 1} tiles, from {_currentTile}");
                     _path.AddRange(route.Skip(1));
                     return;
                 }
@@ -1174,6 +1195,21 @@ namespace DeliveryRouting
             return state == LightState.RedAmber ? "red and amber" : state.ToString().ToLower();
         }
 
+        /// <summary>Turns the van's wheels by the distance it moved this frame, in tiles (WheelSpin on the Model child).</summary>
+        private void RollWheels(float distanceTiles)
+        {
+            if (_wheelSpin == null)
+            {
+                var model = transform.Find("Model");
+                if (model == null) return;
+                _wheelSpin = model.gameObject.AddComponent<WheelSpin>();
+                _wheelSpin.TileSize = Network.Layout.Tile;
+            }
+            _wheelSpin.Roll(distanceTiles);
+        }
+
+        private WheelSpin _wheelSpin;   // found or added on the first move
+
         /// <summary>
         /// Hard lane clamp: the van cannot drift further than LaneMargin from the lane centreline.
         /// If it is too far out, it is moved back along the line from the nearest lane point to the van,
@@ -1253,15 +1289,25 @@ namespace DeliveryRouting
             }
             else if (acoTiles.Count >= 3)
             {
-                var aco = new AntColonyOptimizer(RandomSeed) { RoutesPerRound = RoutesPerRound, Rounds = Rounds };
+                var aco = new AntColonyOptimizer(RunSeeds.Van ?? RandomSeed) { RoutesPerRound = RoutesPerRound, Rounds = Rounds };
                 // Record every round for the ACO view (V key). Copies only; the ACO is not changed.
                 var record = new AcoRecord { Tiles = new List<Vector2Int>(acoTiles) };
+                record.StopPoints = nodes.Select(node => (node.tile, node.kind)).ToList();
+                // The start tile is the depot. Add it as a stop if the planner's list does not already have it.
+                if (!record.StopPoints.Any(point => point.kind == PlanKind.Here))
+                    record.StopPoints.Insert(0, (nodes[startIndex].tile, PlanKind.Here));
                 aco.OnTrailUpdated += (round, trail, best) =>
                     record.Rounds.Add(((double[,])trail.Clone(), new List<int>(best)));
+                aco.OnRoundTours += (round, tours) => record.AntTours.Add(tours);
                 var tour = aco.Solve(Network.CostMatrix(acoTiles), 0);   // tiles + expected light waits
                 planMilliseconds = aco.ElapsedMilliseconds;
                 if (tour == null || tour.Count == 0) return null;
                 record.BestLength = aco.BestLength;
+                // The planner's route: the ACO tour, leg by leg, along the same road search the van drives.
+                record.PlannedTiles.Add(acoTiles[tour[0]]);
+                for (int step = 0; step + 1 < tour.Count; step++)
+                    foreach (var routeTile in Network.Path(acoTiles[tour[step]], acoTiles[tour[step + 1]]).Skip(1))
+                        record.PlannedTiles.Add(routeTile);
                 LastAco = record;
                 // The ACO tour is closed (it starts and ends at node 0), so the first and last entries are skipped.
                 for (int step = 1; step < tour.Count - 1; step++) stopOrder.AddRange(groups[tour[step]]);

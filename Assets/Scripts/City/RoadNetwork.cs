@@ -15,11 +15,15 @@ namespace DeliveryRouting
         public CityLayout Layout;   // the city tile data this network is built from (found on the same object if empty)
 
         [Tooltip("Expected wait at a traffic light, in tiles of driving, added when a route enters a signal junction. " +
-                 "The light is not green for 16 s of each 24 s cycle (TrafficSignals), so a van arriving at a random " +
-                 "moment waits about 2/3 x 8 s = 5.3 s on average (about 6 tiles at 1.2 tiles per second). " +
-                 "The value 4 was tuned for the old 20 s cycle; about 6 would match the 24 s cycle. " +
+                 "The light is not green for 20 s of each 40 s cycle (TrafficSignals), so a van arriving at a random " +
+                 "moment waits about 20/32 x 12 s = 7.5 s on average (about 9 tiles at 1.2 tiles per second). " +
+                 "The value 4 was tuned for the old 20 s cycle; about 9 would match the 40 s cycle (not changed yet: the van plan is not retuned). " +
                  "Used for the ACO cost and the van's path (Docs\\03). 0 ignores the lights.")]
         public float SignalWaitTiles = 4f;
+
+        [Tooltip("Extra cost, in tiles, for each turn made inside or into a crossing. Stops a car zig-zagging through a " +
+                 "crossing (several small turns) when one turn would do. Used by Path (cars and the van), not by the ACO plan.")]
+        public float TurnPenaltyTiles = 1.5f;
 
         /// <summary>Raised when a road is closed or the closures are cleared.</summary>
         public event Action OnNetworkChanged;
@@ -66,6 +70,9 @@ namespace DeliveryRouting
         {
             // origin: the lower-left tile of the crossing, used as the cache key.
             int originX = tile.x - tile.x % RoadGraph.StreetPitch, originY = tile.y - tile.y % RoadGraph.StreetPitch;
+            // Only the 2 x 2 crossing itself is a junction. The other tiles of the 9 x 9 block share its origin, so
+            // without this check every tile of the block counted as junction and turns were drawn one tile at a time.
+            if (tile.x - originX > 1 || tile.y - originY > 1) return false;
             var key = new Vector2Int(originX, originY);
             if (!_junctionCache.TryGetValue(key, out bool isJunction))
             {
@@ -180,15 +187,48 @@ namespace DeliveryRouting
         /// </summary>
         public List<Vector2Int> Path(Vector2Int from, Vector2Int to)
         {
-            var parent = new Dictionary<Vector2Int, Vector2Int>();
-            var costs = CostSearch(from, parent);
-            var path = new List<Vector2Int>();
-            if (!costs.ContainsKey(to)) return path;
-            // Walk back from 'to' along the parent links until 'from' is reached, then reverse the list.
-            for (var tile = to; ; tile = parent[tile])
+            // Search over (tile, direction travelled). Many routes through a crossing have the same length on a grid
+            // (a left turn can be a staircase of small steps), so a turn inside a crossing costs TurnPenaltyTiles
+            // extra. That makes the car take one turn instead of a zig-zag. A direction of 4 means "not moving yet".
+            const int noDirection = 4;
+            var cost = new Dictionary<(Vector2Int tile, int dir), double> { [(from, noDirection)] = 0 };
+            var parent = new Dictionary<(Vector2Int tile, int dir), (Vector2Int tile, int dir)>();
+            var done = new HashSet<(Vector2Int tile, int dir)>();
+            var open = new SortedSet<(double cost, int x, int y, int dir)> { (0, from.x, from.y, noDirection) };
+            (Vector2Int tile, int dir)? goal = null;
+            while (open.Count > 0)
             {
-                path.Add(tile);
-                if (tile == from) break;
+                var top = open.Min;
+                open.Remove(top);
+                var state = (new Vector2Int(top.x, top.y), top.dir);
+                if (!done.Add(state)) continue;
+                if (state.Item1 == to) { goal = state; break; }   // the cheapest arrival at 'to' is found first
+                for (int next = 0; next < Directions.Length; next++)
+                {
+                    var neighbour = state.Item1 + Directions[next];
+                    if (!CanDrive(state.Item1, neighbour)) continue;
+                    double step = StepCost(state.Item1, neighbour);
+                    bool turns = state.dir != noDirection && state.dir != next;
+                    if (turns && (IsJunctionTile(state.Item1) || IsJunctionTile(neighbour))) step += TurnPenaltyTiles;
+                    var newState = (neighbour, next);
+                    if (done.Contains(newState)) continue;
+                    double newCost = top.cost + step;
+                    if (cost.TryGetValue(newState, out double oldCost) && oldCost <= newCost) continue;
+                    if (cost.ContainsKey(newState)) open.Remove((oldCost, neighbour.x, neighbour.y, next));
+                    cost[newState] = newCost;
+                    parent[newState] = state;
+                    open.Add((newCost, neighbour.x, neighbour.y, next));
+                }
+            }
+            var path = new List<Vector2Int>();
+            if (goal == null) return path;
+            // Walk back from the goal along the parent links until 'from' is reached, then reverse the list.
+            var current = goal.Value;
+            path.Add(current.tile);
+            while (current.tile != from)
+            {
+                current = parent[current];
+                path.Add(current.tile);
             }
             path.Reverse();
             return path;

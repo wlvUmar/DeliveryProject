@@ -1,4 +1,5 @@
 using UnityEngine;
+using DeliveryRouting;
 
 /// <summary>
 /// A race van driven by Unity's WheelCollider wheels.
@@ -78,10 +79,10 @@ public class CarController : MonoBehaviour
         float currentKmh = Mathf.Abs(forwardSpeed) * 3.6f;
         SpeedKmh = currentKmh;
 
-        bool gasHeld = Input.GetKey(KeyCode.W);
-        bool reverseHeld = Input.GetKey(KeyCode.S);
-        bool handbrakeHeld = Input.GetKey(KeyCode.Space);
-        bool boostHeld = Input.GetKey(KeyCode.LeftShift);
+        bool gasHeld = GameKeys.Held(KeyCode.W);
+        bool reverseHeld = GameKeys.Held(KeyCode.S);
+        bool handbrakeHeld = GameKeys.Held(KeyCode.Space);
+        bool boostHeld = GameKeys.Held(KeyCode.LeftShift);
 
         float speedLimit = SpeedLimits[Mode] * (boostHeld ? Boost : 1f);   // km/h
         float driveTorque = 0f;    // N·m sent to each rear wheel; negative drives backwards
@@ -118,7 +119,7 @@ public class CarController : MonoBehaviour
 
         // Steering: turn toward the key, come back to centre when released.
         // steerInput: -1 = left, 0 = straight, +1 = right. maxSteer: the largest wheel angle allowed at this speed.
-        float steerInput = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
+        float steerInput = (GameKeys.Held(KeyCode.D) ? 1f : 0f) - (GameKeys.Held(KeyCode.A) ? 1f : 0f);
         float maxSteer = MaxSteerDeg * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(currentKmh / 200f));   // less steering at speed
         _steerAngle = Mathf.MoveTowards(_steerAngle, steerInput * maxSteer, SteerSpeedDeg * Time.fixedDeltaTime);
 
@@ -163,10 +164,10 @@ public class CarController : MonoBehaviour
                       $"v={_body.linearVelocity.magnitude:F1}m/s steer={_steerAngle:F1} motor={driveTorque:F0} grounded={grounded}");
         }
 
-        if (Input.GetKeyDown(KeyCode.Alpha1)) Mode = 0;
-        if (Input.GetKeyDown(KeyCode.Alpha2)) Mode = 1;
-        if (Input.GetKeyDown(KeyCode.Alpha3)) Mode = 2;
-        if (Input.GetKeyDown(KeyCode.R)) ResetCar();
+        if (GameKeys.Down(KeyCode.Alpha1)) Mode = 0;
+        if (GameKeys.Down(KeyCode.Alpha2)) Mode = 1;
+        if (GameKeys.Down(KeyCode.Alpha3)) Mode = 2;
+        if (GameKeys.Down(KeyCode.R)) ResetCar();
 
         // Safety net: if the car ever leaves the world, put it back on the road.
         if (transform.position.y < -5f || transform.position.magnitude > 500f) ResetCar();
@@ -219,10 +220,10 @@ public class CarController : MonoBehaviour
         }
 
         string modeText = ModeNames[Mode] + " " + SpeedLimits[Mode].ToString("0") + " km/h";
-        GUI.Label(new Rect(20, 20, 400, 60), $"{SpeedKmh:0} km/h", _bigStyle);
-        GUI.Label(new Rect(20, 80, 400, 30), $"Mode: {modeText}   (1 / 2 / 3)", _smallStyle);
-        GUI.Label(new Rect(20, 105, 600, 30), "W gas   S brake / reverse   A D steer   Space handbrake", _smallStyle);
-        GUI.Label(new Rect(20, 128, 600, 30), "Shift boost   R reset car   Right-drag: look around", _smallStyle);
-        GUI.Label(new Rect(20, 151, 600, 30), $"Slip angle {SlipAngleDeg:0} deg", _smallStyle);
+        // Right-hand column under Start run (see DeliveryDemoController.Hud), so it does not cover the uGUI panels.
+        // The key list is in the "/" help panel.
+        float columnLeft = Screen.width - 230f - 12f;
+        GUI.Label(new Rect(columnLeft, 104, 230, 60), $"{SpeedKmh:0} km/h", _bigStyle);
+        GUI.Label(new Rect(columnLeft, 158, 230, 30), $"Mode: {modeText}", _smallStyle);
     }
 }

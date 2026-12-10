@@ -55,6 +55,8 @@ namespace DeliveryRouting
         /// It does not change how the ants choose or how the trail is updated.
         /// </summary>
         public event Action<int, double[,], List<int>> OnTrailUpdated;
+        // Every ant's tour in a round (node order, not yet rotated), for the ant debug view.
+        public event Action<int, List<List<int>>> OnRoundTours;
 
         // Shortest tour found so far, as node indices. Starts and ends at the depot.
         public List<int> BestTour { get; private set; } = new List<int>();
@@ -139,6 +141,7 @@ namespace DeliveryRouting
                     }
                 }
 
+                OnRoundTours?.Invoke(round, roundTours.Select(entry => entry.tour).ToList());
                 OnRound?.Invoke(round, BestLength);
                 OnTrailUpdated?.Invoke(round, trail, BestTour);
             }
@@ -192,33 +195,40 @@ namespace DeliveryRouting
         }
 
         /// <summary>
-        /// Workshop rule: the next node is the unvisited node with the highest
+        /// Standard ACO rule: the next node is picked at random, with a chance proportional to
         /// (trail ^ alpha) x (1 / distance ^ beta). Returns -1 if no node can be reached.
-        /// 1 / distance is called the visibility: nearer nodes score higher.
+        /// 1 / distance is called the visibility: nearer nodes score higher, so they are picked more often.
+        /// (Picking the single best node every time made every ant build the same tour, which stopped at 350.)
         /// </summary>
         private int ChooseNextNode(double[,] distance, double[,] trail, bool[] visited, int current)
         {
             int nodeCount = visited.Length;
-            int bestNode = -1;
-            double bestWeight = double.NegativeInfinity;
-
+            var candidates = new List<int>();
+            var weights = new List<double>();
+            double total = 0;
             for (int candidate = 0; candidate < nodeCount; candidate++)
             {
                 if (visited[candidate]) continue;
                 double legLength = distance[current, candidate];
                 if (double.IsInfinity(legLength) || legLength <= 0) continue;
-
                 // Choice weight: trail on this leg (raised to alpha) times visibility (raised to beta).
                 double weight = Math.Pow(trail[current, candidate], TrailWeight) *
                                 Math.Pow(1.0 / legLength, DistanceWeight);
-                if (weight > bestWeight)
-                {
-                    bestWeight = weight;
-                    bestNode = candidate;
-                }
+                candidates.Add(candidate);
+                weights.Add(weight);
+                total += weight;
             }
-
-            return bestNode;
+            if (candidates.Count == 0) return -1;
+            // Roulette wheel: a node is picked with probability proportional to its weight, so the ants
+            // explore other routes instead of all following the single strongest trail.
+            double pick = _random.NextDouble() * total;
+            double running = 0;
+            for (int index = 0; index < candidates.Count; index++)
+            {
+                running += weights[index];
+                if (running >= pick) return candidates[index];
+            }
+            return candidates[candidates.Count - 1];
         }
 
         /// <summary>

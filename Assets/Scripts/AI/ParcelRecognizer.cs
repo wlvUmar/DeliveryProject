@@ -33,7 +33,7 @@ namespace DeliveryRouting
         public int InputSize = 224;
 
         [Tooltip("How many predictions to print (the workshop prints 3).")]
-        public int TopCount = 3;
+        public int TopCount = 5;
 
         // ImageNet label of the best prediction for the last image, for example "carton".
         public string LastLabel { get; private set; } = "";
@@ -44,6 +44,12 @@ namespace DeliveryRouting
 
         /// <summary>One line with the top predictions, for the UI and the chatbot.</summary>
         public string LastSummary { get; private set; } = "";
+
+        // The top results for the last image, highest first: label and score (0..1).
+        public IReadOnlyList<(string label, float score)> LastTop { get; private set; } = new List<(string, float)>();
+
+        // The 224 x 224 crop the network actually saw for the last image (for the assistant panel).
+        public Texture2D LastInput { get; private set; }
 
         private Worker _worker;          // runs the compiled model; null until EnsureLoaded
         private Tensor<float> _input;    // the image as numbers, reused for every call
@@ -135,6 +141,8 @@ namespace DeliveryRouting
             RenderTexture.ReleaseTemporary(renderTexture);
 
             // Preprocess the image for input, then run the network.
+            if (LastInput != null) Destroy(LastInput);
+            LastInput = resized;
             TextureConverter.ToTensor(resized, _input);
             _worker.Schedule(_input);
 
@@ -177,6 +185,10 @@ namespace DeliveryRouting
                 if (log) Debug.Log($"[Recognizer] Prediction {rank + 1}: {label} ({index}) - {confidence}%");
                 summary.Add($"{label} {confidence}%");
             }
+
+            var top = new List<(string label, float score)>();
+            for (int rank = 0; rank < topIndices.Count; rank++) top.Add((LabelFor(topIndices[rank]), topScores[rank]));
+            LastTop = top;
 
             LastLabel = LabelFor(topIndices[0]);
             LastConfidence = topScores[0];

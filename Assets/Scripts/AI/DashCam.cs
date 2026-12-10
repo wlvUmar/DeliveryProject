@@ -74,7 +74,7 @@ namespace DeliveryRouting
 
         [Header("Display")]
         public KeyCode ToggleKey = KeyCode.K;   // key that shows or hides the camera picture
-        public bool ShowPicture = true;         // draw the camera picture on screen
+        public bool ShowPicture = false;        // draw the camera picture on screen (off in play; press K to show)
         [Tooltip("Seconds between picture updates while it is shown.")]
         public float PictureInterval = 0.1f;
 
@@ -167,7 +167,7 @@ namespace DeliveryRouting
         /// <summary>Toggles the on-screen picture when K is pressed.</summary>
         private void Update()
         {
-            if (Input.GetKeyDown(ToggleKey)) ShowPicture = !ShowPicture;
+            if (GameKeys.Down(ToggleKey)) ShowPicture = !ShowPicture;
         }
 
         /// <summary>
@@ -446,7 +446,7 @@ namespace DeliveryRouting
         private void OnGUI()
         {
             if (!ShowPicture || _picture == null) return;
-            const float scale = 0.6f;
+            const float scale = 0.4f;   // on-screen size of the dashcam picture (384 x 216 px)
             float pictureWidth = Width * scale, pictureHeight = Height * scale;
             var area = new Rect(12, Screen.height - pictureHeight - 12, pictureWidth, pictureHeight);
             GUI.DrawTexture(area, _picture, ScaleMode.StretchToFill, false);

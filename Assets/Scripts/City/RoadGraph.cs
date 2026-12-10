@@ -63,6 +63,24 @@ namespace DeliveryRouting
             return arms;
         }
 
+        /// <summary>
+        /// True for each arm that starts with road at this crossing (the first lane tile is road). That includes
+        /// real streets and dead-end spurs, so an arm that is true here but false in SignalArms is a dead-end spur.
+        /// </summary>
+        public static bool[] SpurArms(HashSet<Vector2Int> roads, Vector2Int origin)
+        {
+            int originX = origin.x, originZ = origin.y;
+            Vector2Int[] start = { new Vector2Int(originX, originZ + 2), new Vector2Int(originX + 2, originZ), new Vector2Int(originX, originZ - 1), new Vector2Int(originX - 1, originZ) };
+            var spurs = new bool[4];
+            for (int armIndex = 0; armIndex < 4; armIndex++)
+            {
+                var step = Directions[armIndex];
+                var across = step.x != 0 ? new Vector2Int(0, 1) : new Vector2Int(1, 0);
+                spurs[armIndex] = roads.Contains(start[armIndex]) && roads.Contains(start[armIndex] + across);
+            }
+            return spurs;
+        }
+
         /// <summary>The road tiles as a set, for fast lookups.</summary>
         public static HashSet<Vector2Int> RoadSet(CityLayout layout) => new HashSet<Vector2Int>(layout.Roads);
 

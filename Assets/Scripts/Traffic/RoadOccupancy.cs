@@ -35,6 +35,8 @@ namespace DeliveryRouting
     /// </summary>
     public class RoadOccupancy : MonoBehaviour
     {
+        [Tooltip("Tiles past the exit of a crossing that must not hold a stopped vehicle before a car books the crossing (0 = off).")]
+        public int ClearTilesPastExit = 0;
         [Tooltip("Gap kept to the vehicle in front when standing still, in tiles (0.12 tiles is about 1 m).")]
         public float StandstillGap = 0.12f;
         [Tooltip("Extra gap per unit of speed, in seconds (a time headway): faster means further apart.")]
@@ -71,6 +73,9 @@ namespace DeliveryRouting
             }
             return table;
         }
+
+        /// <summary>Every booked conflict tile and its owner (for the soak test).</summary>
+        public IEnumerable<KeyValuePair<Vector2Int, IRoadUser>> Bookings => _owners;
 
         /// <summary>Number of booked conflict tiles (for the report).</summary>
         public int BookedCount => _owners.Count;
@@ -154,7 +159,8 @@ namespace DeliveryRouting
         /// <param name="ahead">Route tiles after the one the vehicle is on, nearest first.</param>
         /// <param name="maxTiles">Only look this far ahead (stopping distance plus a margin).</param>
         /// <param name="mayEnter">Asked before a run is booked, with the index of its first tile; false at a red light.</param>
-        public int BookAhead(IList<Vector2Int> ahead, IRoadUser who, int maxTiles, Func<int, bool> mayEnter, out bool stoppedByLight)
+        /// <param name="ignoreExitRoom">True for a car that has waited too long (TrafficCar.BoxPatienceSeconds): it books the crossing even if the exit is full. Other vehicles still block it.</param>
+        public int BookAhead(IList<Vector2Int> ahead, IRoadUser who, int maxTiles, Func<int, bool> mayEnter, out bool stoppedByLight, IRoadUser platoonLeader = null, bool ignoreExitRoom = false)
         {
             stoppedByLight = false;
             LastBlockReason = "";
@@ -179,19 +185,33 @@ namespace DeliveryRouting
                     {
                         if (OwnerOf(ahead[k]) == who) continue;
                         var owner = OwnerOf(ahead[k]);
+                        if (owner != null && owner == platoonLeader) continue;   // the car in front is already crossing: follow it through
+                        // A moving car going the same way already holds the crossing: follow it through instead of
+                        // stopping at the line (it is ahead on this route, so the following rule keeps the gap).
+                        if (owner != null && owner != who && owner.Speed > 0.05 && Vector3.Dot(owner.Heading, who.Heading) > 0.9f) continue;
+                        // A follower may follow its leader only through tiles the leader has booked. Booking a tile the
+                        // leader has not reached yet made the two wait for each other (the gridlock in a crossing).
+                        if (platoonLeader != null && owner == null) return Blocked(index, platoonLeader, $"waiting for {platoonLeader.Name} to book {ahead[k]}");
                         if (owner != null && owner != who) return Blocked(index, owner, $"{owner.Name} booked {ahead[k]}");
                         var inside = VehicleOn(ahead[k], who);   // someone still physically in it
-                        if (inside != null) return Blocked(index, inside, $"{inside.Name} is in {ahead[k]}");
+                        if (inside != null && inside != platoonLeader) return Blocked(index, inside, $"{inside.Name} is in {ahead[k]}");
                     }
                     // Room after the run: the vehicle must fit behind whatever is on the exit tile.
-                    if (runEnd + 1 < ahead.Count)
+                    if (runEnd + 1 < ahead.Count && !ignoreExitRoom)
                     {
                         // A vehicle longer than a tile also needs the tile after the exit, unless that is a crossing.
                         Vector2Int? afterExit = runEnd + 2 < ahead.Count && !IsConflict(ahead[runEnd + 2]) ? ahead[runEnd + 2] : (Vector2Int?)null;
                         var onExit = NoRoomAfter(ahead[runEnd], ahead[runEnd + 1], afterExit, who);
                         if (onExit != null) return Blocked(index, onExit, $"no room after the crossing ({onExit.Name} on {ahead[runEnd + 1]})");
                     }
-                    for (int k = index; k <= runEnd; k++) _owners[ahead[k]] = who;
+                    // Two more tiles past the exit must not hold a stopped vehicle. A car that books a crossing and then
+                    // stops inside it blocks the crossing for every other road user.
+                    for (int k = runEnd + 2; !ignoreExitRoom && k < runEnd + 2 + ClearTilesPastExit && k < ahead.Count; k++)
+                    {
+                        foreach (var user in UsersOn(ahead[k]))
+                            if (user != who && user.Speed < 0.3) return Blocked(index, user, $"{user.Name} stopped on {ahead[k]} past the crossing");
+                    }
+                    for (int k = index; k <= runEnd; k++) if (!_owners.ContainsKey(ahead[k])) _owners[ahead[k]] = who;   // a platoon follower shares the leader's booking
                 }
                 index = runEnd + 1;
             }
@@ -260,7 +280,7 @@ namespace DeliveryRouting
         /// <summary>Vehicles whose centre is on this tile (lists rebuilt once per frame).</summary>
         public List<IRoadUser> UsersOn(Vector2Int tile)
         {
-            if (_onTileFrame != Time.frameCount)
+            if (_onTileFrame != TrafficSignals.FrameNumber())
             {
                 foreach (var list in _onTile.Values) list.Clear();
                 foreach (var user in _users)
@@ -269,7 +289,7 @@ namespace DeliveryRouting
                     if (!_onTile.TryGetValue(user.Tile, out var list)) _onTile[user.Tile] = list = new List<IRoadUser>();
                     list.Add(user);
                 }
-                _onTileFrame = Time.frameCount;
+                _onTileFrame = TrafficSignals.FrameNumber();
             }
             return _onTile.TryGetValue(tile, out var found) ? found : Empty;
         }
@@ -296,6 +316,10 @@ namespace DeliveryRouting
                     // Behind me: skip, on any tile. A route that U-turns (dead end) passes back through tiles behind
                     // the vehicle, and counting the cars there made two cars each wait for the other.
                     if (Vector3.Dot(offset, me.Heading) <= 0f) continue;
+                    // A vehicle coming the other way is never the one in front. On a shared two-way tile, two cars that
+                    // each take the other for their leader wait for each other for ever (found in the soak test). The
+                    // booking and the occupancy checks keep two vehicles off one tile.
+                    if (Vector3.Dot(me.Heading, user.Heading) < -0.5f) continue;
                     // Two vehicles crossing at an angle can each be "ahead" of the other; then both would wait for
                     // ever. A fixed tie-break (registration order) lets exactly one of them go first.
                     if (Vector3.Dot(-offset, user.Heading) > 0f && _users.IndexOf(me) < _users.IndexOf(user)) continue;

@@ -30,8 +30,8 @@ namespace DeliveryRouting
     /// </summary>
     public class DeliveryChatbot : MonoBehaviour
     {
-        [Tooltip("Gemini model id. Checked 2026-12-06: gemini-3.5-flash answers in about 3 s. gemini-3.8-flash and gemini-flash-latest did not answer within 40-60 s (the request timed out), and gemini-2.5-flash returns 404 for new users. Check Google AI Studio if requests fail.")]
-        public string Model = "gemini-3.5-flash";
+        [Tooltip("Groq model id (OpenAI-style chat API, free tier). Change it if Groq's model list changes.")]
+        public string Model = "openai/gpt-oss-20b";
 
         [Tooltip("Depot location for weather lookups.")]
         public float Latitude = 52.59f;
@@ -89,22 +89,22 @@ namespace DeliveryRouting
             string apiKey = ReadApiKey();
             if (string.IsNullOrEmpty(apiKey))
             {
-                LastReply = "No Gemini API key found. Add it to Assets/StreamingAssets/gemini_api_key.txt.";
+                LastReply = "No Groq API key found. Save it in the keyring (service 6cs014, account groq).";
                 Finish(onReply);
                 yield break;
             }
 
             string prompt = BuildPrompt(question, weather);
-            // Request body in the JSON shape Gemini expects. The prompt is escaped so quotes and new lines are safe.
-            string body = "{\"contents\":[{\"parts\":[{\"text\":" + JsonString(prompt) + "}]}]}";
-            string url = $"https://generativelanguage.googleapis.com/v1beta/models/{Model}:generateContent";
+            // Request body in the OpenAI chat format that Groq uses. The prompt is escaped so quotes and new lines are safe.
+            string body = "{\"model\":" + JsonString(Model) + ",\"messages\":[{\"role\":\"user\",\"content\":" + JsonString(prompt) + "}]}";
+            string url = "https://api.groq.com/openai/v1/chat/completions";
 
             using (var request = new UnityWebRequest(url, "POST"))
             {
                 request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
                 request.downloadHandler = new DownloadHandlerBuffer();
                 request.SetRequestHeader("Content-Type", "application/json");
-                request.SetRequestHeader("x-goog-api-key", apiKey);
+                request.SetRequestHeader("Authorization", "Bearer " + apiKey);
                 request.timeout = 30;
 
                 yield return request.SendWebRequest();   // pause here until the reply arrives or times out
@@ -116,7 +116,7 @@ namespace DeliveryRouting
                 }
                 else
                 {
-                    LastReply = ParseReply(request.downloadHandler.text);
+                    LastReply = ParseGroqReply(request.downloadHandler.text);
                 }
             }
 
@@ -214,21 +214,62 @@ namespace DeliveryRouting
 
         // ----- helpers -----
 
-        /// <summary>Reads the Gemini API key from StreamingAssets. Returns null if the file is missing.</summary>
+        /// <summary>
+        /// Reads the Groq API key from the desktop keyring (secret-tool, service 6cs014, account groq).
+        /// The key is never stored in the project. Returns null if the keyring has no key.
+        /// </summary>
         private static string ReadApiKey()
         {
-            string path = Path.Combine(Application.streamingAssetsPath, "gemini_api_key.txt");
+            // First choice: the GROQ_API_KEY environment variable (set before Unity starts).
+            string fromEnvironment = Environment.GetEnvironmentVariable("GROQ_API_KEY");
+            if (!string.IsNullOrEmpty(fromEnvironment)) return fromEnvironment.Trim();
+
             try
             {
-                return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+                var startInfo = new System.Diagnostics.ProcessStartInfo("secret-tool", "lookup service 6cs014 account groq")
+                {
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using (var process = System.Diagnostics.Process.Start(startInfo))
+                {
+                    string key = process.StandardOutput.ReadToEnd().Trim();
+                    process.WaitForExit(5000);
+                    return string.IsNullOrEmpty(key) ? null : key;
+                }
             }
             catch (Exception exception)
             {
                 // Log the problem only, never the key itself.
-                Debug.LogWarning($"Could not read the API key file: {exception.Message}");
+                Debug.LogWarning($"Could not read the API key from the keyring: {exception.Message}");
                 return null;
             }
         }
+
+        /// <summary>
+        /// Reads choices[0].message.content from a Groq (OpenAI-style) reply. Handles errors and empty replies.
+        /// </summary>
+        private static string ParseGroqReply(string json)
+        {
+            try
+            {
+                GroqReply reply = JsonUtility.FromJson<GroqReply>(json);
+                if (reply == null || reply.choices == null || reply.choices.Length == 0 ||
+                    reply.choices[0].message == null || string.IsNullOrEmpty(reply.choices[0].message.content))
+                    return "The AI returned no text. Try another question.";
+                return reply.choices[0].message.content.Trim();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"Could not read the AI reply: {exception.Message}");
+                return "The AI reply could not be read.";
+            }
+        }
+
+        [Serializable] public class GroqReply { public GroqChoice[] choices; }
+        [Serializable] public class GroqChoice { public GroqMessage message; }
+        [Serializable] public class GroqMessage { public string content; }
 
         /// <summary>
         /// Reads candidates[0].content.parts[] and joins the text. Handles blocked and empty replies.

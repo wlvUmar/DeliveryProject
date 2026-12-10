@@ -29,7 +29,7 @@ namespace DeliveryRouting
                 "If a road is closed, the route is re-planned automatically from where the van is. " +
                 "Routes with fewer traffic lights are preferred because each light adds expected waiting time." },
             { "Traffic lights", "The van stops at red, and at amber when it can stop in time. " +
-                "Lights follow the UK sequence every 24 seconds: 8 s green, 3 s amber, 11.5 s red, 1.5 s red and amber together, then green. Red and amber together means stop." },
+                "Lights follow the UK sequence every 40 seconds: 20 s green, 3 s amber, 15.5 s red, 1.5 s red and amber together, then green. Red and amber together means stop." },
             { "Warehouses", "The van carries at most 10 parcels. Warehouses hold stock; the van loads there " +
                 "and unloads parcels it collected from pickup stops." },
             { "Contact", "The courier can be contacted through the app's help panel." },

@@ -15,11 +15,19 @@ The city is built by menu items under `Delivery/` in the Unity editor. Each stag
 | L | `Delivery/Lighting - Add Street Lights (scene)` | `Assets/Scripts/Traffic/StreetLightSetup.cs` | Adds the `StreetLights` group. |
 | 7a | `Delivery/Stage 7a - Build Generic Car Prefabs` | `Assets/Editor/City Builder/GenericCarPrefabs.cs` | One-off: builds the 10 car prefabs from the Generic Passenger Cars FBX. |
 | 7 | `Delivery/Stage 7 - Add Traffic Cars (scene)` | `Assets/Editor/City Builder/TrafficCarSetup.cs` | Adds the `TrafficCars` group (60 cars, generic car prefabs from Stage 7a; Kenney cars if those are missing). |
+| 1d | `Delivery/Stage 1d - Add Road Markings` | `Assets/Editor/City Builder/RoadMarkings.cs` | Paints white road markings from `CityLayout.Roads`: edge lines on the outer edge of each street, a dashed centre line, and a thicker stop line on the inbound lane at each signal junction. One mesh (`Assets/Art/Road/RoadMarkings.asset`) and one material (`Assets/Art/Road/RoadMarking.mat`). Re-runnable. Run after Stage 1c. |
+| 7b | `Delivery/Stage 7b - Add Car Colliders (scene)` | `Assets/Editor/City Builder/CarSensors.cs` | Adds a box collider and a kinematic Rigidbody to every car prefab in `Assets/Art/GenericCars/Prefabs` (the cars are spawned from these when Play starts) and to the van in the scene. Kinematic: code still moves the cars; physics does not. Used by the proximity sensor. Re-runnable. Run after Stage 7a when the car pack changes. |
 | 9 | `Delivery/Stage 9 - Optimise Scene (static batching, shadows)` | `Assets/Editor/City Builder/SceneOptimizer.cs` | **Run last**, and again after any stage that rebuilds a group. Marks the city groups that never move as static (Unity merges them into fewer draw calls) and turns off shadows on flat things (roads, sidewalks, ground, stop markers). Saves the scene. |
 | X | `Delivery/Export - City as text map (open scene)` | `Assets/Editor/City Builder/CityTextExporter.cs` | Writes `Docs/data/city-map.txt`: a 47 x 47 text map, a legend, block counts and the post and lamp lists. Read only. The header says whether the scene has unsaved changes. |
 
 - There is no Stage 5 menu item. Stage 5 (van tuning) changes code, not the scene. The car physics test is separate (`Delivery/Car Test - Build Scene`, scene `CarTest.unity`).
 - Each menu item saves the scene when it finishes.
+
+## One-click rebuild (added 2026-12-09)
+- `Delivery/Rebuild City (new seed, all stages)` (`Assets/Editor/City Builder/CityRebuild.cs`) runs stages 1, 1b, 2, 3, 4, 4b, 6, L, 7, 1d, 7b and 9 in order. The seed is the last seed plus one (stage 1's "next random seed" rule). Stage 7a (car prefabs) is not run.
+- It replaces `DeliveryDemo.unity`. Stop Play and save any scene changes first.
+- The N key in Play does not rebuild the city. It only changes the traffic and van seeds (`RunSeeds`).
+- Verified 2026-12-09: all 12 stages ran, seed 2027, no errors. The city was checked in Play.
 
 ## Rules
 1. Changing the seed or anything in stage 1 means rerunning **every** later stage.

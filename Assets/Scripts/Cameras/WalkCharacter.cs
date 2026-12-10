@@ -34,7 +34,7 @@ namespace DeliveryRouting
         public float EyeHeight = 1.6f;
         public float WalkSpeed = 3f;           // scene units per second
         public float RunMultiplier = 2f;       // how much faster Shift makes you
-        public float LookSensitivity = 1.2f;   // lower = slower mouse look (0.4 felt too slow)
+        public float LookSensitivity = 2.5f;   // lower = slower mouse look (0.4 felt too slow, 1.2 still too slow)
         public float TurnSpeed = 90f;          // degrees per second for Q and E
 
         private Camera _viewCamera;    // the camera on this object; the walker only moves while it is enabled
@@ -62,7 +62,7 @@ namespace DeliveryRouting
             bool isActive = _viewCamera != null && _viewCamera.enabled;
 
             // Esc switches between a locked cursor (mouse looks) and a free cursor (buttons work).
-            if (isActive && Input.GetKeyDown(KeyCode.Escape)) _freeMouse = !_freeMouse;
+            if (isActive && GameKeys.Down(KeyCode.Escape)) _freeMouse = !_freeMouse;
 
             // Only change the cursor when the wanted state differs from the last one we set.
             // So it is set once on each change, not every frame, and is left alone while another camera is on.
@@ -84,10 +84,10 @@ namespace DeliveryRouting
                 _yaw += Input.GetAxis("Mouse X") * LookSensitivity;
                 _pitch = Mathf.Clamp(_pitch - Input.GetAxis("Mouse Y") * LookSensitivity, -80f, 80f);
             }
-            if (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.LeftArrow)) _yaw -= TurnSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.RightArrow)) _yaw += TurnSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.UpArrow)) _pitch = Mathf.Clamp(_pitch - TurnSpeed * deltaTime, -80f, 80f);
-            if (Input.GetKey(KeyCode.DownArrow)) _pitch = Mathf.Clamp(_pitch + TurnSpeed * deltaTime, -80f, 80f);
+            if (GameKeys.Held(KeyCode.Q) || GameKeys.Held(KeyCode.LeftArrow)) _yaw -= TurnSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.E) || GameKeys.Held(KeyCode.RightArrow)) _yaw += TurnSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.UpArrow)) _pitch = Mathf.Clamp(_pitch - TurnSpeed * deltaTime, -80f, 80f);
+            if (GameKeys.Held(KeyCode.DownArrow)) _pitch = Mathf.Clamp(_pitch + TurnSpeed * deltaTime, -80f, 80f);
 
             // Quaternion.Euler builds a rotation from angles in degrees: tilt (pitch), turn (yaw), roll (none).
             transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
@@ -97,13 +97,13 @@ namespace DeliveryRouting
             Vector3 right = Quaternion.Euler(0f, _yaw, 0f) * Vector3.right;
 
             Vector3 move = Vector3.zero;
-            if (Input.GetKey(KeyCode.W)) move += forward;
-            if (Input.GetKey(KeyCode.S)) move -= forward;
-            if (Input.GetKey(KeyCode.D)) move += right;
-            if (Input.GetKey(KeyCode.A)) move -= right;
+            if (GameKeys.Held(KeyCode.W)) move += forward;
+            if (GameKeys.Held(KeyCode.S)) move -= forward;
+            if (GameKeys.Held(KeyCode.D)) move += right;
+            if (GameKeys.Held(KeyCode.A)) move -= right;
 
             float speed = WalkSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.LeftShift)) speed *= RunMultiplier;
+            if (GameKeys.Held(KeyCode.LeftShift)) speed *= RunMultiplier;
 
             // normalized makes the length 1, so walking diagonally is not faster than walking straight.
             Vector3 step = move.sqrMagnitude > 0f ? move.normalized * speed : Vector3.zero;

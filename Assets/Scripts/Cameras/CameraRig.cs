@@ -89,8 +89,8 @@ namespace DeliveryRouting
             if (_viewCamera == null || !_viewCamera.enabled) return;
             if (_van == null) _van = FindObjectOfType<DeliveryAgent>();
 
-            if (Input.GetKeyDown(KeyCode.F) && _van != null) FollowMode = !FollowMode;
-            if (Input.GetKeyDown(KeyCode.R)) ResetFreeCamera();
+            if (GameKeys.Down(KeyCode.F) && _van != null) FollowMode = !FollowMode;
+            if (GameKeys.Down(KeyCode.R)) ResetFreeCamera();
 
             float deltaTime = Time.deltaTime;
             float scrollAmount = Input.mouseScrollDelta.y;
@@ -120,29 +120,29 @@ namespace DeliveryRouting
             }
 
             // Q and E turn the view.
-            if (Input.GetKey(KeyCode.Q)) _yaw -= TurnSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.E)) _yaw += TurnSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.Q)) _yaw -= TurnSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.E)) _yaw += TurnSpeed * deltaTime;
 
             // Quaternion.Euler builds a rotation from angles in degrees: tilt (pitch), turn (yaw), roll (none).
             transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
 
             // Move. "Forward" and "right" are the directions we face, flattened onto the ground.
             float speed = MoveSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.LeftShift)) speed *= ShiftMultiplier;
+            if (GameKeys.Held(KeyCode.LeftShift)) speed *= ShiftMultiplier;
 
             Vector3 forward = FlatDirection(transform.forward);
             Vector3 right = FlatDirection(transform.right);
             Vector3 move = Vector3.zero;
-            if (Input.GetKey(KeyCode.W)) move += forward;
-            if (Input.GetKey(KeyCode.S)) move -= forward;
-            if (Input.GetKey(KeyCode.D)) move += right;
-            if (Input.GetKey(KeyCode.A)) move -= right;
+            if (GameKeys.Held(KeyCode.W)) move += forward;
+            if (GameKeys.Held(KeyCode.S)) move -= forward;
+            if (GameKeys.Held(KeyCode.D)) move += right;
+            if (GameKeys.Held(KeyCode.A)) move -= right;
             // sqrMagnitude is the length squared (cheaper than length). normalized makes diagonal moves no faster.
             if (move.sqrMagnitude > 0f) transform.position += move.normalized * speed;
 
             // Z and X go up and down.
-            if (Input.GetKey(KeyCode.Z)) transform.position += Vector3.up * VerticalSpeed * deltaTime;
-            if (Input.GetKey(KeyCode.X)) transform.position -= Vector3.up * VerticalSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.Z)) transform.position += Vector3.up * VerticalSpeed * deltaTime;
+            if (GameKeys.Held(KeyCode.X)) transform.position -= Vector3.up * VerticalSpeed * deltaTime;
 
             // The mouse wheel moves the camera in the direction it looks.
             transform.position += transform.forward * (scrollAmount * ZoomStep);

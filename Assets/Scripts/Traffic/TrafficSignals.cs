@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>What a traffic light shows. RedAmber is the UK "get ready" step between red and green.</summary>
@@ -23,8 +24,13 @@ public enum LightState
 /// </summary>
 public static class TrafficSignals
 {
-    public const float CycleSeconds = 24f;      // length of one full light cycle
-    public const float GreenSeconds = 8f;       // how long each approach shows green
+    /// <summary>Game clock in seconds. The soak test replaces it so the lights can run without Play mode.</summary>
+    public static Func<float> Clock = () => Time.time;
+    /// <summary>Frame counter used to cache per-tile lists. The soak test replaces it, because Time.frameCount does not move outside Play mode.</summary>
+    public static Func<int> FrameNumber = () => Time.frameCount;
+
+    public const float CycleSeconds = 40f;      // length of one full light cycle
+    public const float GreenSeconds = 20f;      // how long each approach shows green
     public const float AmberSeconds = 3f;       // how long amber shows after green
     public const float RedAmberSeconds = 1.5f;  // how long red + amber shows before green
     // Red fills the rest of the cycle.
@@ -47,7 +53,7 @@ public static class TrafficSignals
     /// <param name="eastWestApproach">True for traffic driving east or west, false for north or south.</param>
     private static float CyclePosition(bool eastWestApproach)
     {
-        float position = Mathf.Repeat(Time.time, CycleSeconds);
+        float position = Mathf.Repeat(Clock(), CycleSeconds);
         if (!eastWestApproach) position = Mathf.Repeat(position + CycleSeconds / 2f, CycleSeconds);
         return position;
     }

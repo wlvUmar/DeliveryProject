@@ -19,7 +19,7 @@ public class RouteHighlight : MonoBehaviour
 
     private DeliveryAgent _agent;   // the van; gives the planned route
     private LineRenderer _line;     // Unity component that draws a line through a list of points
-    private bool _visible = true;   // whether the line is shown (toggled with T)
+    private bool _visible = false;  // whether the line is shown (toggled with T); starts hidden
 
     /// <summary>Adds and sets up the LineRenderer: width, colour and an unlit material.</summary>
     private void Awake()
@@ -55,7 +55,7 @@ public class RouteHighlight : MonoBehaviour
     /// <summary>Shows or hides the line when T is pressed.</summary>
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.T))
+        if (GameKeys.Down(KeyCode.T))
         {
             _visible = !_visible;
             _line.enabled = _visible;

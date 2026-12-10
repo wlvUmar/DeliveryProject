@@ -119,16 +119,21 @@ public static class TrafficLightSetup
             }
             junctions++;
 
+            // A dead-end spur on a signalled crossing still gets its own head (the crossing has 3 or more real arms).
+            // A spur on a crossing with fewer real arms gets none, so dead ends elsewhere stay unlit.
+            var spur = RoadGraph.SpurArms(roads, origin);
+            bool northHead = north || spur[0], eastHead = east || spur[1], southHead = south || spur[2], westHead = west || spur[3];
+
             // Facing is outward along the arm: the head faces the drivers coming toward the junction.
             var notes = new List<string>();
             // Near side = driver's left. Drivers from the north head south, so their left is east, and so on.
-            if (north) AddArm(heads, roads, size, origin, "N", false, new Vector2Int(0, 1),
+            if (northHead) AddArm(heads, roads, size, origin, "N", false, new Vector2Int(0, 1),
                 new Vector2Int(originX + 2, originZ + 2), new Vector2Int(originX - 1, originZ + 2), notes);
-            if (south) AddArm(heads, roads, size, origin, "S", false, new Vector2Int(0, -1),
+            if (southHead) AddArm(heads, roads, size, origin, "S", false, new Vector2Int(0, -1),
                 new Vector2Int(originX - 1, originZ - 1), new Vector2Int(originX + 2, originZ - 1), notes);
-            if (east) AddArm(heads, roads, size, origin, "E", true, new Vector2Int(1, 0),
+            if (eastHead) AddArm(heads, roads, size, origin, "E", true, new Vector2Int(1, 0),
                 new Vector2Int(originX + 2, originZ - 1), new Vector2Int(originX + 2, originZ + 2), notes);
-            if (west) AddArm(heads, roads, size, origin, "W", true, new Vector2Int(-1, 0),
+            if (westHead) AddArm(heads, roads, size, origin, "W", true, new Vector2Int(-1, 0),
                 new Vector2Int(originX - 1, originZ + 2), new Vector2Int(originX - 1, originZ - 1), notes);
             reportText.AppendLine(": " + string.Join("; ", notes));
         }

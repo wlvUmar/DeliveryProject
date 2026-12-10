@@ -6,8 +6,8 @@ There are two separate parts. Keep them separate.
 
 ## Timing (`TrafficSignals`)
 - UK sequence (changed 2026-12-06; before, red jumped straight to green): **green -> amber -> red -> red and amber -> green**. Red and amber together means "stop, green is next".
-- Cycle: **24 seconds** (`TrafficSignals.CycleSeconds`). Each approach: green 8 s, amber 3 s, red 11.5 s, red and amber 1.5 s.
-- North-south runs the same pattern shifted by half a cycle (12 s). Because the red of one side lasts longer than the green and amber of the other, both sides are red together for about 1 s each change (an all-red safety gap).
+- Cycle: **40 seconds** (`TrafficSignals.CycleSeconds`). Each approach: green 20 s, amber 3 s, red 15.5 s, red and amber 1.5 s. (Was 32 s with 12 s green; changed because the 32 s cycle still queued up with 192 cars.) (Was 24 s with 8 s green; changed 2026-12-10 because at 195 cars the 8 s green let queues lock across crossings. 36 s with 14 s green was no better.)
+- North-south runs the same pattern shifted by half a cycle (16 s). Because the red of one side lasts longer than the green and amber of the other, both sides are red together for about 1 s each change (an all-red safety gap).
 - The clock is `Time.time` (game time). Pausing the game pauses the lights.
 - `TrafficSignals.StateFor(bool eastWestApproach)` returns the colour. Use it; do not write another timer.
 
@@ -65,7 +65,7 @@ There are two separate parts. Keep them separate.
 
 ### Light sequence and approach tuning (2026-12-06, user report: "red jumping to green without yellow", "car waits for a distance then stops, or barely stops if it turns green")
 
-- Sequence: UK order with red and amber, 24 s cycle (above). The van treats red and amber as red (`TrafficSignals.SameMeaning`).
+- Sequence: UK order with red and amber, 32 s cycle (above). The van treats red and amber as red (`TrafficSignals.SameMeaning`).
 - Approach (superseded the same day, see "Fixed dashcam" below): when the dashcam sees red or amber, the van slows to `ApproachSpeed` (0.8 tiles/s) straight away and then brakes gently (`ComfortBrake` 0.35) to the line. Before, it kept full speed until the braking point, so a light that turned green just before that point meant it barely slowed. Now it is already slow and creeps up; if the light turns green on the way it drives on from the slow speed.
 - Lens test after the change (RAN): 3 sweeps of six lights at 2 and 4 tiles: every light found showed the right colour (33 of 33), 3 not found at 4 tiles.
 - Full run (RAN): 10 red or amber stops, all seen first by the dashcam; 10 greens seen by the dashcam; 0 backup stops or starts; 0 wrong colours; 2 ambers passed because too close to stop; no red crossed. 5 delivered, 10 collected, 350 s, 2,721 m.

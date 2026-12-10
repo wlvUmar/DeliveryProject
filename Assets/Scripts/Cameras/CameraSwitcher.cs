@@ -39,7 +39,7 @@ namespace DeliveryRouting
             // KeyCode.Alpha1 ... KeyCode.Alpha9 are the number keys 1 to 9 in order.
             for (int cameraIndex = 0; cameraIndex < Cameras.Count && cameraIndex < 9; cameraIndex++)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1 + cameraIndex)) Select(cameraIndex);
+                if (GameKeys.Down(KeyCode.Alpha1 + cameraIndex)) Select(cameraIndex);
             }
         }
 

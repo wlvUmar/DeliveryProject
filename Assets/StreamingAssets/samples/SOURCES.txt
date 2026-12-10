@@ -1,0 +1,14 @@
+Sample photos for the MobileNet parcel recogniser (6CS014 Task 1).
+All are CC0 (public domain dedication), so no attribution is required.
+Resized to 1024 px wide and saved as JPEG.
+
+parcel_sample_1.jpg  Cardboard box with a "PO # / ITEM # / DESCRIPTION" label.
+                     https://stocksnap.io/photo/cardboard-box-USP4WCYPBW
+parcel_sample_3.jpg  Taped cardboard box on a wooden table.
+                     https://www.flickr.com/photos/200770778@N04/54644603692
+parcel_sample_4.jpg  Pile of flat-packed cardboard boxes.
+                     https://www.rawpixel.com/image/6040753
+parcel_sample_5.jpg  Cardboard box on a dark floor.
+                     https://www.rawpixel.com/image/3261715
+
+Found through https://openverse.org with the CC0 licence filter.
